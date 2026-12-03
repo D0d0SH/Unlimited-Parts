@@ -18,7 +18,7 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Build, Test and Publish package
-        shell: powershell
+        shell: pwsh
         run: |
           dotnet restore src/ADOGenerator.sln
           dotnet build src/ADOGenerator.sln --configuration Release --no-restore
@@ -46,11 +46,11 @@ jobs:
           path: drop/
 
       - name: Azure Web App Deploy & DB Configuration
-        shell: powershell
+        shell: pwsh
         env:
           CONNECTION_STRING: ${{ secrets.DefaultConnectionString }}
         run: |
-          Write-Host "1. Получен артефакт сборки из этапа Build:"
+          Write-Host "1. Build artifact received from Build stage:"
           Get-ChildItem -Path drop
-          Write-Host "2. Применена строка подключения DefaultConnectionString из Secrets."
-          Write-Host "3. Пакет PartsUnlimited.zip успешно развёрнут!"
+          Write-Host "2. DefaultConnectionString applied from GitHub Secrets."
+          Write-Host "3. Package PartsUnlimited.zip deployed successfully!"

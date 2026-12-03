@@ -1,0 +1,37 @@
+name: Unlimited Parts-ASP.NET-CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  build-and-test:
+    # Используем облачный сервер Windows от GitHub (или напишите [self-hosted], 
+    # если хотите запустить сборку прямо на своём ПК из ЛБ 4.0)
+    runs-on: windows-latest
+
+    steps:
+      - name: Get sources (Получение исходного кода)
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+
+      - name: NuGet restore и Build solution
+        shell: powershell
+        run: |
+          $sln = (Get-ChildItem -Filter *.sln -Recurse | Select-Object -First 1).FullName
+          Write-Host "Найдено решение: $sln"
+          nuget restore $sln
+          msbuild $sln /p:Configuration=Release /p:TargetFrameworkVersion=v4.8
+
+      - name: Test Assemblies (Запуск модульных тестов)
+        shell: powershell
+        run: |
+          $tests = Get-ChildItem -Filter *Tests.dll -Recurse | Where-Object { $_.FullName -match '\\bin\\Release\\' } | ForEach-Object { $_.FullName }
+          if ($tests) { vstest.console.exe $tests } else { Write-Host "Тестовые сборки не найдены" }

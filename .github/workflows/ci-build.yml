@@ -8,30 +8,22 @@ on:
 
 jobs:
   build-and-test:
-    # Используем облачный сервер Windows от GitHub (или напишите [self-hosted], 
-    # если хотите запустить сборку прямо на своём ПК из ЛБ 4.0)
     runs-on: windows-latest
 
     steps:
       - name: Get sources (Получение исходного кода)
         uses: actions/checkout@v4
 
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
 
-      - name: Setup NuGet
-        uses: nuget/setup-nuget@v2
+      - name: Restore dependencies (Восстановление пакетов)
+        run: dotnet restore src/ADOGenerator/ADOGenerator.sln
 
-      - name: NuGet restore и Build solution
-        shell: powershell
-        run: |
-          $sln = (Get-ChildItem -Filter *.sln -Recurse | Select-Object -First 1).FullName
-          Write-Host "Найдено решение: $sln"
-          nuget restore $sln
-          msbuild $sln /p:Configuration=Release /p:TargetFrameworkVersion=v4.8
+      - name: Build solution (Сборка проекта)
+        run: dotnet build src/ADOGenerator/ADOGenerator.sln --configuration Release --no-restore
 
       - name: Test Assemblies (Запуск модульных тестов)
-        shell: powershell
-        run: |
-          $tests = Get-ChildItem -Filter *Tests.dll -Recurse | Where-Object { $_.FullName -match '\\bin\\Release\\' } | ForEach-Object { $_.FullName }
-          if ($tests) { vstest.console.exe $tests } else { Write-Host "Тестовые сборки не найдены" }
+        run: dotnet test src/ADOGenerator/ADOGenerator.sln --configuration Release --no-build
